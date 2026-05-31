@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave Interference</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap');
+
+  :root {
+    --bg: #f5f0e8;
+    --surface: #ede8df;
+    --border: #d4c9b8;
+    --ink: #1a1a24;
+    --muted: #8a8070;
+    --wave1: #2563eb;
+    --wave2: #dc2626;
+    --constructive: #16a34a;
+    --destructive: #9333ea;
+    --accent: #d97706;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 24px;
+    border-bottom: 2px solid var(--ink);
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  h1 em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--wave1);
+  }
+
+  .tag {
+    font-size: 0.58rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-left: auto;
+  }
+
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  canvas {
+    flex: 1;
+    display: block;
+    cursor: crosshair;
+    background: var(--bg);
+  }
+
+  .panel {
+    width: 240px;
+    border-left: 2px solid var(--ink);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .panel-section {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+  }
+
+  .sec-title {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .source-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .source-card.s1 { border-left: 3px solid var(--wave1); }
+  .source-card.s2 { border-left: 3px solid var(--wave2); }
+
+  .source-name {
+    font-size: 0.65rem;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .s1 .source-name { color: var(--wave1); }
+  .s2 .source-name { color: var(--wave2); }
+
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .ctrl label {
+    font-size: 0.58rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .ctrl label span { color: var(--ink); font-weight: 500; }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .s1 input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--wave1);
+  }
+
+  .s2 input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--wave2);
+  }
+
+  .global input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .global { background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; margin-bottom: 8px; }
+  .global .source-name { color: var(--ink); }
+
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .btn {
+    flex: 1;
+    padding: 6px 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn.active { background: var(--ink); color: var(--bg); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 8px;
+  }
+
+  .stat-box .label { font-size: 0.52rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-box .val { font-size: 0.82rem; color: var(--ink); font-weight: 500; margin-top: 2px; }
+  .stat-box.green .val { color: var(--constructive); }
+  .stat-box.red .val { color: var(--destructive); }
+
+  .info-text {
+    font-size: 0.58rem;
+    color: var(--muted);
+    line-height: 1.7;
+    font-style: italic;
+    padding: 12px 16px;
+  }
+
+  /* Color legend */
+  .legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.55rem;
+    color: var(--muted);
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wave <em>Interference</em></h1>
+  <div class="tag">Huygens Principle · Superposition</div>
+</header>
+<div class="layout">
+  <canvas id="c"></canvas>
+  <div class="panel">
+    <div class="panel-section">
+      <div class="sec-title">Sources</div>
+
+      <div class="source-card s1">
+        <div class="source-name">Source A — Blue</div>
+        <div class="ctrl">
+          <label>Frequency <span id="f1v">1.5</span> Hz</label>
+          <input type="range" id="f1" min="0.2" max="4" step="0.1" value="1.5">
+        </div>
+        <div class="ctrl">
+          <label>Amplitude <span id="a1v">1.0</span></label>
+          <input type="range" id="a1" min="0" max="2" step="0.05" value="1">
+        </div>
+        <div class="ctrl">
+          <label>Phase <span id="p1v">0°</span></label>
+          <input type="range" id="p1" min="0" max="360" step="5" value="0">
+        </div>
+      </div>
+
+      <div class="source-card s2">
+        <div class="source-name">Source B — Red</div>
+        <div class="ctrl">
+          <label>Frequency <span id="f2v">1.5</span> Hz</label>
+          <input type="range" id="f2" min="0.2" max="4" step="0.1" value="1.5">
+        </div>
+        <div class="ctrl">
+          <label>Amplitude <span id="a2v">1.0</span></label>
+          <input type="range" id="a2" min="0" max="2" step="0.05" value="1">
+        </div>
+        <div class="ctrl">
+          <label>Phase <span id="p2v">0°</span></label>
+          <input type="range" id="p2" min="0" max="360" step="5" value="0">
+        </div>
+      </div>
+
+      <div class="global">
+        <div class="source-name">Global</div>
+        <div class="ctrl">
+          <label>Wave Speed <span id="spv">120</span> px/s</label>
+          <input type="range" id="sp" min="30" max="400" step="10" value="120" class="global">
+        </div>
+        <div class="ctrl">
+          <label>Decay <span id="decv">0.003</span></label>
+          <input type="range" id="dec" min="0" max="0.012" step="0.0005" value="0.003" class="global">
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-title">Display</div>
+      <div class="btn-row">
+        <button class="btn active" id="btnWave" onclick="toggleMode('wave')">Amplitude</button>
+        <button class="btn" id="btnInt" onclick="toggleMode('intensity')">Intensity</button>
+      </div>
+      <div style="height:8px"></div>
+      <div class="btn-row">
+        <button class="btn active" id="btnSrc" onclick="toggleSources()">Sources ON</button>
+        <button class="btn" id="btnCross" onclick="toggleCrossSection()">Cross-Section</button>
+      </div>
+      <div style="height:8px"></div>
+      <div class="legend">
+        <div class="legend-item"><div class="dot" style="background:#2563eb"></div> Source A</div>
+        <div class="legend-item"><div class="dot" style="background:#dc2626"></div> Source B</div>
+        <div class="legend-item"><div class="dot" style="background:#16a34a"></div> Constructive</div>
+        <div class="legend-item"><div class="dot" style="background:#000"></div> Destructive</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="sec-title">Stats</div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="label">Beat Freq.</div><div class="val" id="stBeat">—</div></div>
+        <div class="stat-box"><div class="label">Δ Phase</div><div class="val" id="stPhase">—</div></div>
+        <div class="stat-box green"><div class="label">Max (+)</div><div class="val" id="stMax">—</div></div>
+        <div class="stat-box red"><div class="label">Min (−)</div><div class="val" id="stMin">—</div></div>
+      </div>
+    </div>
+
+    <div class="info-text">
+      Click canvas to move Source B.<br>
+      Drag sources to reposition.<br>
+      Watch constructive fringes form when Δφ = 2πn.
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+let time = 0;
+let mode = 'wave';
+let showSources = true;
+let showCrossSection = false;
+let dragging = null;
+
+function resize() {
+  W = canvas.width = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+let src = [
+  { x: 0.35, y: 0.5 },
+  { x: 0.65, y: 0.5 }
+];
+
+function getParams() {
+  return {
+    f1: parseFloat(document.getElementById('f1').value),
+    f2: parseFloat(document.getElementById('f2').value),
+    a1: parseFloat(document.getElementById('a1').value),
+    a2: parseFloat(document.getElementById('a2').value),
+    p1: parseFloat(document.getElementById('p1').value) * Math.PI / 180,
+    p2: parseFloat(document.getElementById('p2').value) * Math.PI / 180,
+    sp: parseFloat(document.getElementById('sp').value),
+    dec: parseFloat(document.getElementById('dec').value),
+  };
+}
+
+// Pixel buffer for fast drawing
+let imageData;
+let buffer;
+
+function allocBuffer() {
+  imageData = ctx.createImageData(W, H);
+  buffer = imageData.data;
+}
+allocBuffer();
+window.addEventListener('resize', allocBuffer);
+
+// Map amplitude to color
+function ampToColor(v, out, i) {
+  // v in [-2, 2]
+  const t = Math.max(-1, Math.min(1, v * 0.5));
+  if (mode === 'intensity') {
+    const bright = t * t;
+    const r = Math.round(bright * 255);
+    const g = Math.round(bright * 220);
+    const b = Math.round(bright * 100);
+    out[i] = r; out[i+1] = g; out[i+2] = b; out[i+3] = 255;
+  } else {
+    // Positive: blue, Negative: amber, Zero: light cream
+    if (t > 0) {
+      out[i]   = Math.round(245 - t * (245 - 37));
+      out[i+1] = Math.round(240 - t * (240 - 99));
+      out[i+2] = Math.round(232 - t * (232 - 235));
+    } else {
+      const s = -t;
+      out[i]   = Math.round(245 - s * (245 - 220));
+      out[i+1] = Math.round(240 - s * (240 - 38));
+      out[i+2] = Math.round(232 - s * (232 - 38));
+    }
+    out[i+3] = 255;
+  }
+}
+
+function computeField() {
+  const p = getParams();
+  const { f1, f2, a1, a2, p1, p2, sp, dec } = p;
+  const k1 = 2 * Math.PI * f1 / sp;
+  const k2 = 2 * Math.PI * f2 / sp;
+  const w1 = 2 * Math.PI * f1;
+  const w2 = 2 * Math.PI * f2;
+
+  const sx1 = src[0].x * W, sy1 = src[0].y * H;
+  const sx2 = src[1].x * W, sy2 = src[1].y * H;
+
+  let maxAmp = 0, minAmp = 0;
+  const vals = new Float32Array(W * H);
+
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const dx1 = i - sx1, dy1 = j - sy1;
+      const dx2 = i - sx2, dy2 = j - sy2;
+      const r1 = Math.sqrt(dx1*dx1 + dy1*dy1) + 0.001;
+      const r2 = Math.sqrt(dx2*dx2 + dy2*dy2) + 0.001;
+
+      const att1 = Math.exp(-r1 * dec);
+      const att2 = Math.exp(-r2 * dec);
+
+      const v1 = a1 * att1 * Math.sin(k1 * r1 - w1 * time + p1);
+      const v2 = a2 * att2 * Math.sin(k2 * r2 - w2 * time + p2);
+      const val = v1 + v2;
+      vals[j * W + i] = val;
+      if (val > maxAmp) maxAmp = val;
+      if (val < minAmp) minAmp = val;
+    }
+  }
+
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const idx = (j * W + i) * 4;
+      ampToColor(vals[j * W + i], buffer, idx);
+    }
+  }
+
+  return { maxAmp, minAmp };
+}
+
+function drawSources(p) {
+  if (!showSources) return;
+  const colors = ['#2563eb', '#dc2626'];
+  src.forEach((s, idx) => {
+    const sx = s.x * W, sy = s.y * H;
+
+    // Ripple rings
+    for (let ring = 0; ring < 3; ring++) {
+      const phase = time * (idx === 0 ? p.f1 : p.f2) * 2 * Math.PI;
+      const progress = ((phase / (2 * Math.PI) + ring) % 3) / 3;
+      const r = progress * 60 + 5;
+      const alpha = 1 - progress;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = colors[idx] + Math.round(alpha * 180).toString(16).padStart(2, '0');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Source dot
+    ctx.beginPath();
+    ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = colors[idx];
+    ctx.fill();
+    ctx.strokeStyle = '#1a1a24';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#1a1a24';
+    ctx.font = '600 11px "DM Mono", monospace';
+    ctx.fillText(idx === 0 ? 'A' : 'B', sx - 4, sy + 4);
+  });
+}
+
+function drawCrossSection(p) {
+  if (!showCrossSection) return;
+  const y = H / 2;
+  const { f1, f2, a1, a2, p1, p2, sp, dec } = p;
+  const k1 = 2 * Math.PI * f1 / sp;
+  const k2 = 2 * Math.PI * f2 / sp;
+  const w1 = 2 * Math.PI * f1;
+  const w2 = 2 * Math.PI * f2;
+  const sx1 = src[0].x * W, sy1 = src[0].y * H;
+  const sx2 = src[1].x * W, sy2 = src[1].y * H;
+
+  // Draw horizontal line
+  ctx.strokeStyle = 'rgba(26,26,36,0.3)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(W, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Graph panel at bottom
+  const gh = 80;
+  const gy = H - gh - 10;
+  ctx.fillStyle = 'rgba(245,240,232,0.92)';
+  ctx.strokeStyle = 'rgba(26,26,36,0.2)';
+  ctx.lineWidth = 1;
+  ctx.fillRect(10, gy, W - 20, gh);
+  ctx.strokeRect(10, gy, W - 20, gh);
+
+  ctx.font = '9px "DM Mono", monospace';
+  ctx.fillStyle = '#8a8070';
+  ctx.fillText('Amplitude at y=center', 16, gy + 12);
+
+  ctx.beginPath();
+  ctx.strokeStyle = '#1a1a24';
+  ctx.lineWidth = 1.5;
+
+  for (let i = 10; i < W - 20; i++) {
+    const dx1 = i - sx1, dy1 = y - sy1;
+    const dx2 = i - sx2, dy2 = y - sy2;
+    const r1 = Math.sqrt(dx1*dx1 + dy1*dy1) + 0.001;
+    const r2 = Math.sqrt(dx2*dx2 + dy2*dy2) + 0.001;
+    const att1 = Math.exp(-r1 * dec);
+    const att2 = Math.exp(-r2 * dec);
+    const v = a1 * att1 * Math.sin(k1 * r1 - w1 * time + p1) + a2 * att2 * Math.sin(k2 * r2 - w2 * time + p2);
+    const py = gy + gh / 2 - v * (gh * 0.4);
+    if (i === 10) ctx.moveTo(i, py);
+    else ctx.lineTo(i, py);
+  }
+  ctx.stroke();
+}
+
+function updateStats(p, maxAmp, minAmp) {
+  const beat = Math.abs(p.f1 - p.f2);
+  const dphi = Math.abs(p.p1 - p.p2) * 180 / Math.PI;
+  document.getElementById('stBeat').textContent = beat === 0 ? '0 Hz' : beat.toFixed(2) + ' Hz';
+  document.getElementById('stPhase').textContent = dphi.toFixed(0) + '°';
+  document.getElementById('stMax').textContent = maxAmp.toFixed(3);
+  document.getElementById('stMin').textContent = minAmp.toFixed(3);
+}
+
+function updateLabels() {
+  const sliders = [
+    ['f1','f1v','',1],['f2','f2v','',1],
+    ['a1','a1v','',2],['a2','a2v','',2],
+    ['p1','p1v','°',0],['p2','p2v','°',0],
+    ['sp','spv','',0],['dec','decv','',4],
+  ];
+  sliders.forEach(([id, div, suf, dec]) => {
+    document.getElementById(div).textContent = parseFloat(document.getElementById(id).value).toFixed(dec) + suf;
+  });
+}
+
+let lastFrame = performance.now();
+
+function loop(ts) {
+  const dt = Math.min((ts - lastFrame) / 1000, 0.05);
+  lastFrame = ts;
+  time += dt;
+
+  const p = getParams();
+  updateLabels();
+
+  const { maxAmp, minAmp } = computeField();
+  ctx.putImageData(imageData, 0, 0);
+
+  drawSources(p);
+  drawCrossSection(p);
+  updateStats(p, maxAmp, minAmp);
+
+  requestAnimationFrame(loop);
+}
+
+function toggleMode(m) {
+  mode = m;
+  document.getElementById('btnWave').classList.toggle('active', m === 'wave');
+  document.getElementById('btnInt').classList.toggle('active', m === 'intensity');
+}
+
+function toggleSources() {
+  showSources = !showSources;
+  document.getElementById('btnSrc').textContent = 'Sources ' + (showSources ? 'ON' : 'OFF');
+  document.getElementById('btnSrc').classList.toggle('active', showSources);
+}
+
+function toggleCrossSection() {
+  showCrossSection = !showCrossSection;
+  document.getElementById('btnCross').classList.toggle('active', showCrossSection);
+}
+
+// Drag sources
+let dragIdx = -1;
+canvas.addEventListener('mousedown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  for (let i = 0; i < src.length; i++) {
+    const dx = mx - src[i].x * W;
+    const dy = my - src[i].y * H;
+    if (Math.hypot(dx, dy) < 20) { dragIdx = i; return; }
+  }
+  // Click to move source B
+  src[1].x = mx / W;
+  src[1].y = my / H;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (dragIdx < 0) return;
+  const rect = canvas.getBoundingClientRect();
+  src[dragIdx].x = (e.clientX - rect.left) / W;
+  src[dragIdx].y = (e.clientY - rect.top) / H;
+});
+
+canvas.addEventListener('mouseup', () => { dragIdx = -1; });
+canvas.addEventListener('mouseleave', () => { dragIdx = -1; });
+
+// Touch
+canvas.addEventListener('touchstart', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches[0];
+  const mx = t.clientX - rect.left;
+  const my = t.clientY - rect.top;
+  for (let i = 0; i < src.length; i++) {
+    const dx = mx - src[i].x * W;
+    const dy = my - src[i].y * H;
+    if (Math.hypot(dx, dy) < 30) { dragIdx = i; return; }
+  }
+}, { passive: true });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (dragIdx < 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const t = e.touches[0];
+  src[dragIdx].x = (t.clientX - rect.left) / W;
+  src[dragIdx].y = (t.clientY - rect.top) / H;
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => { dragIdx = -1; });
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
